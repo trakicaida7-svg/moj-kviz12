@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kviz — Stručni saradnik za digitalnu promociju i produkciju (FULL)</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--accent:#22c55e;--danger:#ef4444;--primary:#3b82f6}
+    html,body{margin:0;padding:0;background:linear-gradient(180deg,#0b1220,#0f172a);color:#e5e7eb;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif}
+    .wrap{max-width:1000px;margin:32px auto;padding:0 16px}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    h1{font-size:clamp(22px,3vw,30px);margin:0}
+    .badge{font-size:12px;color:#0f172a;background:#a7f3d0;border-radius:999px;padding:6px 10px}
+    .card{background:rgba(17,24,39,.9);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.06);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:18px;margin:14px 0}
+    .qtitle{font-weight:700;margin:0 0 10px;font-size:18px}
+    .qmeta{font-size:12px;color:var(--muted);margin-bottom:8px}
+    label.opt{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);padding:10px 12px;border-radius:12px;margin:8px 0;cursor:pointer}
+    .controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+    button{border:0;border-radius:12px;padding:12px 16px;cursor:pointer;font-weight:600}
+    .primary{background:var(--primary);color:white}
+    .ghost{background:transparent;color:#e5e7eb;border:1px solid rgba(255,255,255,.15)}
+    .accent{background:var(--accent);color:#052e16}
+    .danger{background:var(--danger);color:white}
+    .muted{color:var(--muted)}
+    .result{font-size:18px;font-weight:800;margin-top:12px}
+    .perq{margin-top:8px;font-size:14px}
+    .ok{color:#86efac}
+    .bad{color:#fca5a5}
+    details{margin-top:10px}
+    summary{cursor:pointer}
+    .stickybar{position:sticky;bottom:0;z-index:2;padding:12px;background:linear-gradient(180deg,rgba(15,23,42,0),rgba(15,23,42,.95) 30%,rgba(15,23,42,.98));backdrop-filter:blur(6px);border-top:1px solid rgba(255,255,255,.06)}
+    .pill{display:inline-block;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:6px 10px;margin:4px 6px 0 0;font-size:12px;color:#cbd5e1}
+    .search{display:flex;gap:8px;align-items:center}
+    .search input{flex:1;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#e5e7eb;padding:10px}
+    .small{font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Kviz — Stručni saradnik za digitalnu promociju i produkciju</h1>
+        <div class="qmeta">Višestruki izbor (može imati više tačnih odgovora). Označi <b>sve tačne</b> i ni jedan netačan.</div>
+      </div>
+      <div class="badge" id="countBadge">0 pitanja</div>
+    </header>
+
+    <div class="card">
+      <div class="search">
+        <input id="search" placeholder="Pretraži pitanja (npr. SEO, održivi, Instagram)…" />
+        <button class="ghost" id="clearSearch" title="Očisti">Očisti</button>
+      </div>
+      <div class="small muted">Savjet: koristi Ctrl+F za brzo traženje pojmova.</div>
+    </div>
+
+    <div id="questions"></div>
+
+    <div class="stickybar">
+      <div class="controls">
+        <button class="primary" id="submitBtn">Pošalji odgovore</button>
+        <button class="ghost" id="showAnsBtn">Prikaži tačne odgovore</button>
+        <button class="ghost" id="resetBtn">Resetuj sve</button>
+        <span class="pill" id="progressPill">0/0 odgovoreno</span>
+        <span class="pill" id="scorePill">Rezultat: —</span>
+      </div>
+      <div id="globalResult" class="result"></div>
+      <div id="perQuestion"></div>
+    </div>
+  </div>
+
+  <script>
+    // Pitanja — izvučena i sažeta iz tvog dokumenta (Digitalna promocija i produkcija)
+    // Svako pitanje: { id, text, options:[...], correct:[indeksi], tags:[...optional] }
+    const DATA = [
+      {id:1, text:"Svrha Pravilnika o medijima TZKS je…", options:[
+        "Uspostava protokola za odnose s medijima i promociju projekata TZKS",
+        "Utvrđivanje cijena ugostiteljskih usluga",
+        "Regulisanje međunarodnog avio-saobraćaja"
+      ], correct:[0], tags:["pravilnik","mediji"]},
+
+      {id:2, text:"Ko je dužan davati tačne, pouzdane i potpune informacije javnosti?", options:[
+        "TZKS u okviru svog djelokruga, bez ugrožavanja projekata",
+        "Samo Ministarstvo privrede KS",
+        "Isključivo predsjednik Skupštine Kantona"
+      ], correct:[0], tags:["javnost","informacije"]},
+
+      {id:3, text:"Ko može obavljati poslove odnosa s javnošću u TZKS?", options:[
+        "Radnici TZKS uz službeno dopuštenje predsjednika ili zaposleni na tim poslovima",
+        "Samo vanjski konsultanti",
+        "Bilo ko od volontera"
+      ], correct:[0], tags:["PR","odnosi s javnošću"]},
+
+      {id:4, text:"Zabranjeno je oglašavanje i/ili reklamiranje turističkih usluga ako…", options:[
+        "Pružalac ne ispunjava uslove propisane zakonima i propisima",
+        "Usluga je na popustu",
+        "Postoji partner iz inostranstva"
+      ], correct:[0], tags:["zakon","oglašavanje"]},
+
+      {id:5, text:"Odaberi djelatnosti TZKS (više tačnih)", options:[
+        "Informisanje i promocija",
+        "Saradnja i partnerstva",
+        "Programi i akcije",
+        "Regulisanje carinskih stopa"
+      ], correct:[0,1,2], tags:["djelatnosti","TZKS"]},
+
+      {id:6, text:"Rad TZKS je javan i ostvaruje se kroz… (označi tačno)", options:[
+        "Dostavu pisanih materijala, sjednice organa, javno oglašavanje i medije",
+        "Samo interne e-mailove",
+        "Tajne sjednice"
+      ], correct:[0], tags:["javnost","transparentnost"]},
+
+      {id:7, text:"Ko su članovi Turističke zajednice? (više tačnih)", options:[
+        "Obavezni članovi: pravna i fizička lica koja ostvaruju prihod pružanjem turističkih usluga na području KS",
+        "Dobrovoljni članovi (sa istim pravima i obavezama)",
+        "Samo državni organi"
+      ], correct:[0,1], tags:["članovi","TZKS"]},
+
+      {id:8, text:"Navedi kulturno-historijske potencijale Sarajeva (označi tačne)", options:[
+        "Baščaršija, Gazi Husrev-begova džamija, Latinska ćuprija",
+        "Velika piramida u Gizi",
+        "Morića han, muzeji i galerije"
+      ], correct:[0,2], tags:["potencijali","kultura"]},
+
+      {id:9, text:"Prirodni potencijali KS uključuju… (označi tačne)", options:[
+        "Bjelašnica, Igman, Trebević, Jahorina (djelimično)",
+        "Sahara",
+        "Vrelo Bosne, Bijambare, Skakavac"
+      ], correct:[0,2], tags:["potencijali","priroda"]},
+
+      {id:10, text:"Održivi turizam podrazumijeva… (označi tačne)", options:[
+        "Zadovoljavanje potreba sadašnjih bez ugrožavanja budućih generacija",
+        "Minimiziranje negativnih uticaja i doprinos očuvanju resursa",
+        "Fokus samo na kratkoročni profit"
+      ], correct:[0,1], tags:["održivost","UNWTO"]},
+
+      {id:11, text:"Tri stuba održivosti su…", options:[
+        "Ekonomska, socijalna, ekološka",
+        "Finansijska, tehnološka, modna",
+        "Sportska, rekreativna, zabavna"
+      ], correct:[0], tags:["održivi razvoj","stupovi"]},
+
+      {id:12, text:"Primjeri mjera održivog turizma u KS (označi tačne)", options:[
+        "Ograničiti broj posjetilaca u osjetljivim područjima",
+        "Razvijati eko-staze i edukativne table",
+        "Zanemariti lokalnu zajednicu"
+      ], correct:[0,1], tags:["održivost","prakse"]},
+
+      {id:13, text:"Kako turizam doprinosi lokalnoj zajednici? (označi tačne)", options:[
+        "Zapošljavanje i prihodi za male biznise",
+        "Razvoj infrastrukture i digitalizacija",
+        "Povećanje socijalne izolacije"
+      ], correct:[0,1], tags:["lokalna zajednica"]},
+
+      {id:14, text:"Koje su ciljane turističke grupe Sarajeva? (označi tačne)", options:[
+        "Kulturalni, event, sportski i gastronomski turisti",
+        "Samo poslovni putnici",
+        "Samo planinari"
+      ], correct:[0], tags:["ciljne grupe"]},
+
+      {id:15, text:"KPI za uspješnost digitalne promocije (označi tačne)", options:[
+        "Posjete webu, stope konverzije, ROI",
+        "Engagement metrike na društvenim mrežama",
+        "Boja logotipa"
+      ], correct:[0,1], tags:["KPI","mjerenje"]},
+
+      {id:16, text:"Digitalna promocija je…", options:[
+        "Korištenje digitalnih kanala za promociju brenda/destinacije",
+        "Isključivo televizijsko oglašavanje",
+        "Samo offline događaji"
+      ], correct:[0], tags:["definicija"]},
+
+      {id:17, text:"Razlike: tradicionalni vs digitalni marketing (označi tačne)", options:[
+        "Tradicionalni: jednosmjerna komunikacija; Digitalni: dvosmjerna interakcija",
+        "Tradicionalni se odvija samo na radiju",
+        "Digitalni koristi internet, društvene mreže, e-mail"
+      ], correct:[0,2], tags:["tradicionalni","digitalni"]},
+
+      {id:18, text:"Alati za upravljanje društvenim mrežama (označi tačne)", options:[
+        "Hootsuite, Sprout Social, TweetDeck",
+        "CoTweet",
+        "AutoCAD"
+      ], correct:[0,1], tags:["alati","SM"]},
+
+      {id:19, text:"Koraci efektivne SM kampanje (označi tačne)", options:[
+        "Definisanje ciljeva i poznavanje publike",
+        "Kreiranje relevantnog sadržaja i odabir kanala",
+        "Ignorisanje analitike"
+      ], correct:[0,1], tags:["kampanja","društvene mreže"]},
+
+      {id:20, text:"SEO je… i važan je jer… (označi tačno)", options:[
+        "Optimizacija za pretraživače; pomaže vidljivosti destinacije i rezervacijama",
+        "Sistem online plaćanja",
+        "Vrsta newslettera"
+      ], correct:[0], tags:["SEO"]},
+
+      {id:21, text:"Google Analytics omogućava… (označi tačne)", options:[
+        "Praćenje izvora saobraćaja i ponašanja posjetilaca",
+        "Mjerenje konverzija",
+        "Montiranje videa"
+      ], correct:[0,1], tags:["analitika"]},
+
+      {id:22, text:"E-mail marketing u turizmu (označi tačne)", options:[
+        "Personalizovane i segmentirane kampanje",
+        "Automatizacije (dobrodošlice, podsjetnici)",
+        "Isključivo masovni SPAM"
+      ], correct:[0,1], tags:["email"]},
+
+      {id:23, text:"Targetiranje stranih turista digitalno (označi tačne)", options:[
+        "Geotargeting i jezičke prilagodbe",
+        "SEO/PPC na jezicima ciljnih tržišta",
+        "Ignorisanje influensera"
+      ], correct:[0,1], tags:["targetiranje"]},
+
+      {id:24, text:"Ključne metrike kampanje (označi tačne)", options:[
+        "CTR, stopa konverzije, ROI, engagement",
+        "Broj fontova na webu",
+        "Open rate i CTR kod e-maila"
+      ], correct:[0,2], tags:["metrike"]},
+
+      {id:25, text:"Izgradnja brenda destinacije (označi tačne)", options:[
+        "Dosljedan vizuelni identitet",
+        "Storytelling i autentičnost",
+        "Samo povremene ad hoc objave"
+      ], correct:[0,1], tags:["brand"]},
+
+      {id:26, text:"Content marketing podrazumijeva…", options:[
+        "Kreiranje i distribuciju vrijednog, relevantnog i konzistentnog sadržaja",
+        "Isključivo plaćene TV reklame",
+        "Zanemarivanje publike"
+      ], correct:[0], tags:["content"]},
+
+      {id:27, text:"Primjeri uspješnih turističkih kampanja (označi tačne)", options:[
+        "Incredible India",
+        "100% Pure New Zealand",
+        "Croatia Full of Life",
+        "Made in Mars"
+      ], correct:[0,1,2], tags:["kampanje"]},
+
+      {id:28, text:"Planiranje produkcije promotivnog videa (označi tačne)", options:[
+        "Definisati publiku i poruku, scenarij, budžet, lokacije",
+        "Distribucija kanala (YouTube, SM)",
+        "Izbjegavati storyboard"
+      ], correct:[0,1], tags:["video","produkcija"]},
+
+      {id:29, text:"Razlika: promotivni vs dokumentarni format (označi tačne)", options:[
+        "Promo: kraći, emotivan, za privlačenje; Dokumentarni: duži, informativan",
+        "Promo je uvijek duži",
+        "Dokumentarni nema informativnu funkciju"
+      ], correct:[0], tags:["format"]},
+
+      {id:30, text:"Osnovne tehničke komponente kvalitetnog promo videa (označi tačne)", options:[
+        "Kvalitetna kamera i zvuk, dobra rasvjeta",
+        "Profesionalna montaža i grafika, titlovi",
+        "Samo improvizovani audio"
+      ], correct:[0,1], tags:["tehnika"]},
+
+      {id:31, text:"Softveri za video i foto (označi tačne)", options:[
+        "Premiere Pro, Final Cut Pro, DaVinci Resolve",
+        "Photoshop, Lightroom, GIMP, Canva",
+        "Excel za kolor korekciju"
+      ], correct:[0,1], tags:["softver"]},
+
+      {id:32, text:"Organizacija snimanja na terenu (označi tačne)", options:[
+        "Istražiti lokacije, dozvole i logistiku",
+        "Organizovati tim i plan B za vrijeme",
+        "Ignorisati raspored"
+      ], correct:[0,1], tags:["teren"]},
+
+      {id:33, text:"Storytelling u promociji destinacija (označi tačne)", options:[
+        "Priče lokalnih ljudi, tradicija, emocije",
+        "Samo suhe činjenice",
+        "Upotreba različitih formata (video, blog, SM)"
+      ], correct:[0,2], tags:["storytelling"]},
+
+      {id:34, text:"Struktura scenarija promo videa (označi tačne)", options:[
+        "Uvod, glavna poruka/prednosti, CTA, zaključak sa brendingom",
+        "Nasumični kadrovi bez poruke",
+        "CTA nije potreban"
+      ], correct:[0], tags:["scenarij"]},
+
+      {id:35, text:"Prilagodba videa za platforme (označi tačne)", options:[
+        "IG/TikTok: kratko i vertikalno; YouTube: duže, horizontalno",
+        "FB: titlovi često potrebni",
+        "Sve platforme traže isti format"
+      ], correct:[0,1], tags:["platforme"]},
+
+      {id:36, text:"Koraci postprodukcije (označi tačne)", options:[
+        "Montaža, kolor korekcija, zvuk",
+        "Dodavanje grafika/titlova, finalni rendering",
+        "Preskakanje pregleda"
+      ], correct:[0,1], tags:["postprodukcija"]},
+
+      {id:37, text:"Određivanje budžeta digitalnog sadržaja (označi tačne)", options:[
+        "Ciljevi kampanje, troškovi opreme/lokacija/ekipe",
+        "Postprodukcija i distribucija, rezervni fond",
+        "Ignorisati nepredviđene troškove"
+      ], correct:[0,1], tags:["budžet"]},
+
+      {id:38, text:"Najefikasnije mreže za turizam (označi tačne)", options:[
+        "Instagram, TikTok, YouTube, Facebook",
+        "MySpace",
+        "LinkedIn kao primarna B2C mreža"
+      ], correct:[0], tags:["mreže"]},
+
+      {id:39, text:"Vođenje zvanične IG stranice (označi tačne)", options:[
+        "Dosljedan vizuelni identitet i redovne objave",
+        "Hashtag strategija i geotagovi",
+        "Ignorisati poruke pratilaca"
+      ], correct:[0,1], tags:["Instagram"]},
+
+      {id:40, text:"Mjesečni kalendar objava (označi tačne)", options:[
+        "Teme po sezoni/događajima, formati, zakazivanje",
+        "Praćenje performansi i prilagodba",
+        "Objave bez plana"
+      ], correct:[0,1], tags:["kalendar"]},
+
+      {id:41, text:"Engagement rate formula je…", options:[
+        "(lajkovi + komentari + dijeljenja) ÷ broj pratilaca × 100",
+        "(pregledi ÷ pratiloci) × 100",
+        "(prihodi ÷ budžet) × 100"
+      ], correct:[0], tags:["engagement"]},
+
+      {id:42, text:"Krizna komunikacija online (označi tačne)", options:[
+        "Brza, transparentna i iskrena komunikacija",
+        "Priznavanje greške i rješenje/kompenzacija",
+        "Ignorisanje javnosti"
+      ], correct:[0,1], tags:["kriza"]},
+
+      {id:43, text:"Odgovor na negativne komentare (označi tačne)", options:[
+        "Profesionalno i smireno, ne ignorisati",
+        "Prebaciti u privatne poruke kad je moguće",
+        "Vratiti uvrede"
+      ], correct:[0,1], tags:["negativni komentari"]},
+
+      {id:44, text:"Prednosti plaćenih oglasa na FB/IG (označi tačne)", options:[
+        "Precizno targetiranje i veliki doseg",
+        "Analitika i optimizacija",
+        "Nema kontrole budžeta"
+      ], correct:[0,1], tags:["oglasi"]},
+
+      {id:45, text:"Privlačenje influensera (označi tačne)", options:[
+        "Press/FAM tripovi, besplatna iskustva",
+        "Dugoročna saradnja i usklađenost publike",
+        "Ignorisati relevanciju"
+      ], correct:[0,1], tags:["influenceri"]},
+
+      {id:46, text:"Vođenje live događaja (označi tačne)", options:[
+        "Pripremiti scenarij/tehniku i najaviti unaprijed",
+        "Uključivati publiku, objaviti snimak poslije",
+        "Nije bitna internet veza"
+      ], correct:[0,1], tags:["live"]},
+
+      {id:47, text:"UGC je… i koristi se za… (označi tačne)", options:[
+        "Sadržaj koji kreiraju korisnici; autentičnost i povjerenje",
+        "Plaćanje poreza",
+        "Dijeljenje uz dozvolu autora"
+      ], correct:[0,2], tags:["UGC"]},
+
+      {id:48, text:"Strategija digitalne promocije (označi tačne)", options:[
+        "Analiza tržišta i ciljnih grupa, definisanje ciljeva",
+        "Odabir kanala/taktika, kalendar i budžet",
+        "Bez praćenja i optimizacije"
+      ], correct:[0,1], tags:["strategija"]},
+
+      {id:49, text:"Ključni elementi komunikacijske strategije (označi tačne)", options:[
+        "Ciljevi, ciljne publike, ključne poruke",
+        "Kanali, taktike/alati, mjerenje",
+        "Samo logo i boje"
+      ], correct:[0,1], tags:["komunikacija"]},
+
+      {id:50, text:"Analiza konkurencije (označi tačne)", options:[
+        "Identifikovati konkurente i analizirati njihove digitalne kanale",
+        "Uporediti ponudu/cijene; koristiti alate (SimilarWeb, SEMrush, Trends)",
+        "Ignorisati benchmarking"
+      ], correct:[0,1], tags:["konkurencija"]},
+
+      {id:51, text:"SWOT znači…", options:[
+        "Strengths, Weaknesses, Opportunities, Threats",
+        "Sales, Web, Outreach, Traffic",
+        "Search, Web, On-page, Tech"
+      ], correct:[0], tags:["SWOT"]},
+
+      {id:52, text:"Godišnji operativni plan promocije uključuje… (označi tačne)", options:[
+        "Ciljeve, aktivnosti po mjesecima, odgovorne i rokove",
+        "Povezivanje sa budžetom i KPI-jevima",
+        "Samo inspirativne citate"
+      ], correct:[0,1], tags:["operativni plan"]},
+
+      {id:53, text:"Uloga budžeta u planiranju kampanja (označi tačne)", options:[
+        "Raspodjela sredstava po kanalima i praćenje ROI",
+        "Određuje obim aktivnosti",
+        "Nije relevantan"
+      ], correct:[0,1], tags:["budžet"]},
+
+      {id:54, text:"Povezivanje promocije s lokalnim privrednicima (označi tačne)", options:[
+        "Zajedničke kampanje i paketi",
+        "Programi lojalnosti i preporuka",
+        "Ignorisanje ugostitelja"
+      ], correct:[0,1], tags:["partnerstva"]},
+
+      {id:55, text:"Evaluacija rezultata digitalne kampanje (označi tačne)", options:[
+        "Analitika weba i KPI",
+        "Povratne informacije turista; benchmarking",
+        "Samo broj objava"
+      ], correct:[0,1], tags:["evaluacija"]},
+
+      {id:56, text:"Uključivanje lokalne zajednice (označi tačne)", options:[
+        "Poticanje UGC, radionice i događaji",
+        "Ambasadori destinacije (umjetnici, sportisti)",
+        "Zabrana učešća građana"
+      ], correct:[0,1], tags:["zajednica"]},
+
+      {id:57, text:"Unapređenje web stranice TZKS (označi tačne)", options:[
+        "Jasne kategorije (Šta vidjeti, Gdje jesti, Šta raditi)",
+        "Višejezičnost, 360° ture, City Card dugme",
+        "Bez ažuriranja događaja"
+      ], correct:[0,1], tags:["web"]},
+
+      {id:58, text:"Alati za organizaciju zadataka i saradnju (označi tačne)", options:[
+        "Trello/Asana/Monday, Teams, Google Drive",
+        "Canva/Figma za vizuale",
+        "Kalkulator i papir kao jedini alat"
+      ], correct:[0,1], tags:["alat","organizacija"]},
+
+      {id:59, text:"Kako unaprijediti digitalnu vidljivost KS (označi tačne)", options:[
+        "SEO + Google kampanje; aktivniji IG/TikTok",
+        "Saradnja s međunarodnim influenserima i tematske kampanje",
+        "Ignorisati UGC"
+      ], correct:[0,1], tags:["vidljivost"]}
+    ];
+
+    // Render
+    const container = document.getElementById('questions');
+    const countBadge = document.getElementById('countBadge');
+    const progressPill = document.getElementById('progressPill');
+    const scorePill = document.getElementById('scorePill');
+    const globalResult = document.getElementById('globalResult');
+    const perQuestion = document.getElementById('perQuestion');
+
+    function render(list){
+      container.innerHTML = '';
+      list.forEach((q,i)=>{
+        const card = document.createElement('div');
+        card.className='card';
+        const title = document.createElement('p');
+        title.className='qtitle';
+        title.textContent = `${i+1}. ${q.text}`;
+        const meta = document.createElement('div');
+        meta.className='qmeta';
+        meta.textContent = q.tags?.length? `Tagovi: ${q.tags.join(', ')}`: '';
+        card.appendChild(title);
+        card.appendChild(meta);
+
+        q.options.forEach((opt,idx)=>{
+          const id = `q${q.id}_o${idx}`;
+          const label = document.createElement('label');
+          label.className='opt';
+          const cb = document.createElement('input');
+          cb.type='checkbox';
+          cb.name=`q_${q.id}`;
+          cb.value=idx;
+          cb.id=id;
+          cb.addEventListener('change',updateProgress);
+          const text = document.createElement('div');
+          text.innerHTML = opt;
+          label.appendChild(cb);
+          label.appendChild(text);
+          card.appendChild(label);
+        });
+        container.appendChild(card);
+      });
+      countBadge.textContent = `${list.length} pitanja`;
+      updateProgress();
+    }
+
+    function getUserAnswers(){
+      const answers = new Map();
+      DATA.forEach(q=>{
+        const nodes = document.querySelectorAll(`input[name="q_${q.id}"]:checked`);
+        const picked = Array.from(nodes).map(n=>parseInt(n.value,10)).sort((a,b)=>a-b);
+        answers.set(q.id,picked);
+      });
+      return answers;
+    }
+
+    function arraysEqual(a,b){
+      if(a.length!==b.length) return false;
+      for(let i=0;i<a.length;i++){ if(a[i]!==b[i]) return false; }
+      return true;
+    }
+
+    function grade(){
+      const ans = getUserAnswers();
+      let correctCount = 0;
+      const perq = [];
+      DATA.forEach((q,idx)=>{
+        const picked = ans.get(q.id) || [];
+        const ok = arraysEqual(picked.slice().sort((a,b)=>a-b), q.correct.slice().sort((a,b)=>a-b));
+        if(ok) correctCount++;
+        perq.push({num: idx+1, ok, picked, correct:q.correct});
+      });
+      return {correctCount, total: DATA.length, perq};
+    }
+
+    function updateProgress(){
+      const total = DATA.length;
+      const answered = DATA.reduce((acc,q)=> acc + (document.querySelectorAll(`input[name="q_${q.id}"]:checked`).length>0?1:0), 0);
+      progressPill.textContent = `${answered}/${total} odgovoreno`;
+    }
+
+    function showAnswers(){
+      // označi tačne odgovore vizuelno
+      DATA.forEach(q=>{
+        const inputs = document.querySelectorAll(`input[name="q_${q.id}"]`);
+        inputs.forEach((inp,idx)=>{
+          const parent = inp.parentElement;
+          parent.style.outline = '';
+          if(q.correct.includes(idx)){
+            parent.style.outline = '2px solid rgba(34,197,94,.7)';
+          }
+        });
+      });
+    }
+
+    document.getElementById('submitBtn').addEventListener('click',()=>{
+      const {correctCount,total,perq} = grade();
+      const pct = Math.round((correctCount/total)*100);
+      globalResult.innerHTML = `Rezultat: <span class="ok">${correctCount}</span> / ${total} (<b>${pct}%</b>)`;
+      scorePill.textContent = `Rezultat: ${correctCount}/${total}`;
+
+      // per-question feedback
+      perQuestion.innerHTML = '';
+      perq.forEach(row=>{
+        const p = document.createElement('div');
+        p.className='perq';
+        p.innerHTML = row.ok
+          ? `<span class="ok">${row.num}. Tačno ✅</span>`
+          : `<span class="bad">${row.num}. Netačno ❌</span> <span class="muted small">(Tačni indexi: ${row.correct.join(', ')})</span>`;
+        perQuestion.appendChild(p);
+      });
+      window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'});
+    });
+
+    document.getElementById('resetBtn').addEventListener('click',()=>{
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.checked=false);
+      updateProgress();
+      globalResult.textContent='';
+      perQuestion.innerHTML='';
+      scorePill.textContent='Rezultat: —';
+      // ukloni outlines
+      document.querySelectorAll('label.opt').forEach(l=> l.style.outline='');
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+
+    document.getElementById('showAnsBtn').addEventListener('click',showAnswers);
+
+    // Search
+    const searchInput = document.getElementById('search');
+    const clearSearch = document.getElementById('clearSearch');
+    searchInput.addEventListener('input',()=>{
+      const q = searchInput.value.toLowerCase();
+      const filtered = DATA.filter(item=> (item.text+ ' ' + (item.tags||[]).join(' ')).toLowerCase().includes(q));
+      render(filtered);
+    });
+    clearSearch.addEventListener('click',()=>{ searchInput.value=''; render(DATA); });
+
+    // Init
+    render(DATA);
+  </script>
+</body>
+</html>
